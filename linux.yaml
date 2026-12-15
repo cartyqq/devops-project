@@ -1,0 +1,23 @@
+services:
+  web:
+    volumes: ["logs:/lab", "./linux-nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+  node:
+    image: prom/node-exporter:v1.9.1
+    command: ["--path.rootfs=/host"]
+    volumes: ["/:/host:ro,rslave"]
+    restart: unless-stopped
+  prometheus:
+    volumes: ["./linux-prom.yml:/etc/prometheus/prometheus.yml:ro"]
+  loki:
+    image: grafana/loki:3.5.3
+    restart: unless-stopped
+  alloy:
+    image: grafana/alloy:v1.10.2
+    command: ["run", "/etc/alloy/config.alloy"]
+    volumes: ["logs:/lab:ro", "./config.alloy:/etc/alloy/config.alloy:ro"]
+    restart: unless-stopped
+  grafana:
+    volumes: ["./loki.yml:/etc/grafana/provisioning/datasources/loki.yml:ro"]
+volumes:
+  logs:
+
