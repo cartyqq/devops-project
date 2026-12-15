@@ -26,6 +26,8 @@ python app.py
 
 ## 2. Домашний Linux-сервер
 
+Для Alpine Linux сначала смотри [подготовку сервера](ALPINE.md). Плейбук Ubuntu там не подходит.
+
 Нужны Git, Docker Engine с Compose v2, openssl и доступ к Docker. Для закрытого репозитория понадобится авторизованный Git. Команды для Bash после публикации проекта:
 
 ```bash
@@ -89,3 +91,4 @@ bash scripts/deploy.sh ghcr.io/cartyqq/devops-project:SHA
 [Расширения для Linux](OPERATIONS.md) · [Приложение](app.py) · [Сервисы](compose.yaml) · [Тест](test_app.py)
 
 Учебные ограничения: встроенный HTTP-сервер Python, пользователь postgres с полными правами, один экземпляр каждого сервиса. Используй в изолированной лаборатории.
+
