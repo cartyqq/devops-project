@@ -26,6 +26,7 @@ class CounterTest(unittest.TestCase):
                 self.assertEqual(get("/metrics"), b"lab_visits_total 2\n")
                 with self.assertRaises(HTTPError) as err:
                     get("/missing")
+                err.exception.close()
                 self.assertEqual(err.exception.code, 404)
             finally:
                 server.shutdown()

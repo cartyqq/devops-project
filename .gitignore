@@ -12,3 +12,6 @@ __pycache__/
 *.tfplan
 inventory.ini
 .venv/
+backups/
+telegram.token
+alertmanager.yml

@@ -1,0 +1,16 @@
+- hosts: lab
+  become: true
+  tasks:
+    - name: Install Ubuntu 24.04 packages
+      ansible.builtin.apt:
+        update_cache: true
+        name: [docker.io, docker-compose-v2, curl, git, cron]
+    - ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+    - ansible.builtin.cron:
+        name: Backup counter
+        hour: "2"
+        minute: "15"
+        job: "cd /home/{{ ansible_user }}/devops-lab && bash scripts/backup.sh"

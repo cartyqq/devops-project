@@ -1,0 +1,67 @@
+name: Lab
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m unittest -v
+      - name: Exercise the stack
+        run: |
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+          echo "GRAFANA_PASSWORD=$(openssl rand -hex 24)" >> .env
+          docker compose up -d --build
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 2 http://localhost:8080/health
+          curl -fsS http://localhost:8080/ | grep '"visits": 1'
+          docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
+          bash scripts/backup.sh
+          bash scripts/restore-test.sh backups/*.dump
+      - if: failure()
+        run: docker compose logs --tail 40 app web prometheus
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save devops-lab:local | gzip > app.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: image
+          path: app.tar.gz
+          retention-days: 1
+  publish:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: image
+      - run: |
+          docker load < app.tar.gz
+          image=ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA
+          docker tag devops-lab:local "$image"
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image"
+  deploy:
+    needs: publish
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    concurrency: lab-server
+    environment: lab
+    steps:
+      - env:
+          KEY: ${{ secrets.SSH_KEY }}
+          HOST_KEYS: ${{ secrets.KNOWN_HOSTS }}
+          TARGET: ${{ secrets.SSH_TARGET }}
+        run: |
+          mkdir -p ~/.ssh
+          umask 077
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$HOST_KEYS" > ~/.ssh/known_hosts
+          ssh -o BatchMode=yes "$TARGET" "cd ~/devops-lab && bash scripts/deploy.sh ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
