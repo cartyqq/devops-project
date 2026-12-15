@@ -1,0 +1,6 @@
+groups:
+  - name: availability
+    rules:
+      - alert: CounterDown
+        expr: up{job="counter"} == 0
+        for: 1m

@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+*.db*
+__pycache__/
+*.dump
+*.pem
+*.key
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfplan
+inventory.ini
+.venv/
