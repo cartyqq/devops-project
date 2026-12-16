@@ -42,12 +42,21 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: image
-      - run: |
-          docker load < app.tar.gz
-          image=ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA
+      - name: Load tested image
+        run: docker image load --input app.tar.gz
+      - name: Tag image with commit SHA
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
           docker tag devops-lab:local "$image"
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$image"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+      - name: Authenticate to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push image to GHCR
+        run: docker push "$IMAGE"
   deploy:
     needs: publish
     if: vars.DEPLOY_ENABLED == 'true'
